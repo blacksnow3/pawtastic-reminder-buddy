@@ -97,7 +97,10 @@ const Pets = () => {
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> Add Pet</Button>
+            <Button onClick={openCreate}>
+              <Plus className="mr-2 h-4 w-4" /> Add Pet
+              {!canAddPet && <Crown className="ml-1 h-3 w-3" />}
+            </Button>
           </DialogTrigger>
           <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>

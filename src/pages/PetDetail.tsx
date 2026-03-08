@@ -76,6 +76,16 @@ const PetDetail = () => {
         </CardContent>
       </Card>
 
+      {/* AI Suggestions Card */}
+      <AiSuggestionsCard
+        petName={pet.name}
+        petType={pet.pet_type}
+        breed={pet.breed}
+        ageYears={pet.age_years}
+        medications={medications.filter(m => m.is_active).map(m => m.name)}
+        healthRecords={records.slice(0, 5).map(r => `${r.title} (${r.record_date})`)}
+      />
+
       <Tabs defaultValue="medications">
         <TabsList>
           <TabsTrigger value="medications"><Pill className="mr-1 h-4 w-4" /> Medications</TabsTrigger>

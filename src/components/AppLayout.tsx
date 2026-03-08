@@ -57,7 +57,8 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
             <PawPrint className="h-5 w-5 text-primary-foreground" />
           </div>
           <span className="font-display text-lg font-bold text-sidebar-foreground">PetCare</span>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <PremiumBadge />
             <ThemeToggle />
           </div>
         </div>

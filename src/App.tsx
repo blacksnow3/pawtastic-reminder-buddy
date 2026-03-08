@@ -13,6 +13,8 @@ import Medications from "@/pages/Medications";
 import CalendarView from "@/pages/CalendarView";
 import HealthRecords from "@/pages/HealthRecords";
 import SettingsPage from "@/pages/SettingsPage";
+import UpgradePage from "@/pages/UpgradePage";
+import UpgradeSuccess from "@/pages/UpgradeSuccess";
 import NotFound from "@/pages/NotFound";
 import { PawPrint } from "lucide-react";
 
@@ -49,6 +51,8 @@ const App = () => (
             <Route path="/medications" element={<ProtectedRoute><Medications /></ProtectedRoute>} />
             <Route path="/calendar" element={<ProtectedRoute><CalendarView /></ProtectedRoute>} />
             <Route path="/health-records" element={<ProtectedRoute><HealthRecords /></ProtectedRoute>} />
+            <Route path="/upgrade" element={<ProtectedRoute><UpgradePage /></ProtectedRoute>} />
+            <Route path="/upgrade/success" element={<ProtectedRoute><UpgradeSuccess /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>

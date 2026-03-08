@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { usePets, useCreatePet, useDeletePet, useUpdatePet, Pet } from "@/hooks/usePets";
+import { useSubscription, FREE_PET_LIMIT } from "@/hooks/useSubscription";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,9 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { FileUpload } from "@/components/FileUpload";
-import { PawPrint, Plus, Trash2, Pencil } from "lucide-react";
+import { PawPrint, Plus, Trash2, Pencil, Crown } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
 
 const petTypes = ["dog", "cat", "bird", "fish", "rabbit", "hamster", "reptile", "other"];
 

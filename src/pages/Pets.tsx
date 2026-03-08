@@ -31,7 +31,7 @@ const Pets = () => {
   const [editingPet, setEditingPet] = useState<Pet | null>(null);
   const [form, setForm] = useState(emptyForm);
 
-  const canAddPet = isPremium || pets.length < FREE_PET_LIMIT;
+  const canAddPet = subLoading || isPremium || pets.length < FREE_PET_LIMIT;
 
   const openCreate = () => {
     if (!canAddPet) {

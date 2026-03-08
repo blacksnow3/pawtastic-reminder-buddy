@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PawPrint, Pill, FileHeart, Phone, Plus, Trash2, ArrowLeft } from "lucide-react";
+import { AiSuggestionsCard } from "@/components/AiSuggestionsCard";
 import { useState } from "react";
 
 const petEmoji: Record<string, string> = {

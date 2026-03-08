@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PawPrint, Pill, FileHeart, Phone, Plus, Trash2, ArrowLeft } from "lucide-react";
+import { AiSuggestionsCard } from "@/components/AiSuggestionsCard";
 import { useState } from "react";
 
 const petEmoji: Record<string, string> = {
@@ -74,6 +75,16 @@ const PetDetail = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* AI Suggestions Card */}
+      <AiSuggestionsCard
+        petName={pet.name}
+        petType={pet.pet_type}
+        breed={pet.breed}
+        ageYears={pet.age_years}
+        medications={medications.filter(m => m.is_active).map(m => m.name)}
+        healthRecords={records.slice(0, 5).map(r => `${r.title} (${r.record_date})`)}
+      />
 
       <Tabs defaultValue="medications">
         <TabsList>

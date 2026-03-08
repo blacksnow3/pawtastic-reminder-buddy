@@ -4,6 +4,7 @@ import { useNotificationReminder } from "@/hooks/useNotificationReminder";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { PremiumBadge } from "@/components/PremiumBadge";
 import {
   LayoutDashboard,
   PawPrint,
@@ -14,6 +15,7 @@ import {
   LogOut,
   Menu,
   X,
+  Crown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +25,7 @@ const navItems = [
   { path: "/medications", label: "Medications", icon: Pill },
   { path: "/calendar", label: "Calendar", icon: CalendarDays },
   { path: "/health-records", label: "Health Records", icon: FileHeart },
+  { path: "/upgrade", label: "Upgrade", icon: Crown },
   { path: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -54,7 +57,8 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
             <PawPrint className="h-5 w-5 text-primary-foreground" />
           </div>
           <span className="font-display text-lg font-bold text-sidebar-foreground">PetCare</span>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <PremiumBadge />
             <ThemeToggle />
           </div>
         </div>

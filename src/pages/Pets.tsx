@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { usePets, useCreatePet, useDeletePet, useUpdatePet, Pet } from "@/hooks/usePets";
+import { useSubscription, FREE_PET_LIMIT } from "@/hooks/useSubscription";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,9 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { FileUpload } from "@/components/FileUpload";
-import { PawPrint, Plus, Trash2, Pencil } from "lucide-react";
+import { PawPrint, Plus, Trash2, Pencil, Crown } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
 
 const petTypes = ["dog", "cat", "bird", "fish", "rabbit", "hamster", "reptile", "other"];
 
@@ -19,6 +21,7 @@ const emptyForm = { name: "", pet_type: "dog", breed: "", age_years: "", age_mon
 
 const Pets = () => {
   const { data: pets = [], isLoading } = usePets();
+  const { isPremium } = useSubscription();
   const createPet = useCreatePet();
   const updatePet = useUpdatePet();
   const deletePet = useDeletePet();
@@ -26,7 +29,13 @@ const Pets = () => {
   const [editingPet, setEditingPet] = useState<Pet | null>(null);
   const [form, setForm] = useState(emptyForm);
 
+  const canAddPet = isPremium || pets.length < FREE_PET_LIMIT;
+
   const openCreate = () => {
+    if (!canAddPet) {
+      toast.error(`Free plan allows up to ${FREE_PET_LIMIT} pets. Upgrade to Premium for unlimited pets!`);
+      return;
+    }
     setEditingPet(null);
     setForm(emptyForm);
     setOpen(true);
@@ -88,7 +97,10 @@ const Pets = () => {
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> Add Pet</Button>
+            <Button onClick={openCreate}>
+              <Plus className="mr-2 h-4 w-4" /> Add Pet
+              {!canAddPet && <Crown className="ml-1 h-3 w-3" />}
+            </Button>
           </DialogTrigger>
           <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>

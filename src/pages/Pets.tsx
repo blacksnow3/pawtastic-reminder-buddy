@@ -21,12 +21,15 @@ const emptyForm = { name: "", pet_type: "dog", breed: "", age_years: "", age_mon
 
 const Pets = () => {
   const { data: pets = [], isLoading } = usePets();
+  const { isPremium } = useSubscription();
   const createPet = useCreatePet();
   const updatePet = useUpdatePet();
   const deletePet = useDeletePet();
   const [open, setOpen] = useState(false);
   const [editingPet, setEditingPet] = useState<Pet | null>(null);
   const [form, setForm] = useState(emptyForm);
+
+  const canAddPet = isPremium || pets.length < FREE_PET_LIMIT;
 
   const openCreate = () => {
     setEditingPet(null);

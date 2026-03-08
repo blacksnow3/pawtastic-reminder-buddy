@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { FileUpload } from "@/components/FileUpload";
 import { Pill, Plus, Trash2 } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -36,6 +37,7 @@ const Medications = () => {
     start_date: new Date().toISOString().split("T")[0],
     end_date: "",
     instructions: "",
+    photo_url: "",
     is_active: true,
   });
 
@@ -50,13 +52,13 @@ const Medications = () => {
         start_date: form.start_date,
         end_date: form.end_date || null,
         instructions: form.instructions || null,
-        photo_url: null,
+        photo_url: form.photo_url || null,
         is_active: form.is_active,
       },
       {
         onSuccess: () => {
           setOpen(false);
-          setForm({ pet_id: "", name: "", dosage: "", frequency: "once_daily", start_date: new Date().toISOString().split("T")[0], end_date: "", instructions: "", is_active: true });
+          setForm({ pet_id: "", name: "", dosage: "", frequency: "once_daily", start_date: new Date().toISOString().split("T")[0], end_date: "", instructions: "", photo_url: "", is_active: true });
         },
       }
     );
@@ -73,9 +75,16 @@ const Medications = () => {
           <DialogTrigger asChild>
             <Button disabled={pets.length === 0}><Plus className="mr-2 h-4 w-4" /> Add Medication</Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle className="font-display">Add Medication</DialogTitle></DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
+              <FileUpload
+                bucket="med-photos"
+                label="Upload Medication Photo"
+                currentUrl={form.photo_url || null}
+                onUpload={(url) => setForm({ ...form, photo_url: url })}
+                onRemove={() => setForm({ ...form, photo_url: "" })}
+              />
               <div className="space-y-2">
                 <Label>Pet *</Label>
                 <Select value={form.pet_id} onValueChange={(v) => setForm({ ...form, pet_id: v })}>
@@ -150,8 +159,12 @@ const Medications = () => {
               <Card key={med.id} className="group">
                 <CardContent className="flex items-center justify-between p-4">
                   <div className="flex items-center gap-4">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10">
-                      <Pill className="h-5 w-5 text-accent" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 shrink-0">
+                      {med.photo_url ? (
+                        <img src={med.photo_url} alt={med.name} className="h-10 w-10 rounded-xl object-cover" />
+                      ) : (
+                        <Pill className="h-5 w-5 text-accent" />
+                      )}
                     </div>
                     <div>
                       <p className="font-medium">{med.name}</p>

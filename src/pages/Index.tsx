@@ -1,5 +1,5 @@
 import { usePets } from "@/hooks/usePets";
-import { useMedications, useMedicationLogs, useLogMedication } from "@/hooks/useMedications";
+import { useMedications, useMedicationLogs, useUpdateMedicationLog } from "@/hooks/useMedications";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,17 +14,16 @@ import {
   Plus,
   ChevronRight,
 } from "lucide-react";
-import { format, isToday, isPast, parseISO, startOfDay } from "date-fns";
+import { format, isToday, isPast, parseISO } from "date-fns";
 
 const Dashboard = () => {
   const { data: pets = [], isLoading: petsLoading } = usePets();
   const { data: medications = [] } = useMedications();
   const { data: logs = [] } = useMedicationLogs();
-  const logMed = useLogMedication();
+  const updateLog = useUpdateMedicationLog();
 
   const activeMeds = medications.filter((m) => m.is_active);
 
-  // Today's scheduled doses
   const todayLogs = logs.filter((l) => isToday(parseISO(l.scheduled_at)));
   const pendingToday = todayLogs.filter((l) => l.status === "pending");
   const completedToday = todayLogs.filter((l) => l.status === "taken");
@@ -33,10 +32,8 @@ const Dashboard = () => {
   );
 
   const handleMarkTaken = (logId: string) => {
-    // We use mutation via update
-    logMed.mutate({
-      medication_id: logId, // placeholder - ideally use update
-      scheduled_at: new Date().toISOString(),
+    updateLog.mutate({
+      id: logId,
       status: "taken",
       taken_at: new Date().toISOString(),
     });
@@ -147,12 +144,16 @@ const Dashboard = () => {
                       <div>
                         <p className="font-medium">{med?.name || "Unknown"}</p>
                         <p className="text-sm text-muted-foreground">
-                          {pet?.name} • {med?.dosage}
+                          {pet?.name} • {med?.dosage} • {format(parseISO(log.scheduled_at), "h:mm a")}
                         </p>
                       </div>
-                      <Badge variant={log.status === "taken" ? "default" : "secondary"}>
-                        {log.status === "taken" ? "Given" : "Pending"}
-                      </Badge>
+                      {log.status === "taken" ? (
+                        <Badge>Given</Badge>
+                      ) : (
+                        <Button size="sm" onClick={() => handleMarkTaken(log.id)} disabled={updateLog.isPending}>
+                          <CheckCircle2 className="mr-1 h-4 w-4" /> Mark Given
+                        </Button>
+                      )}
                     </div>
                   );
                 })}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { usePets, useCreatePet, useDeletePet, useUpdatePet, Pet } from "@/hooks/usePets";
 import { useSubscription, FREE_PET_LIMIT } from "@/hooks/useSubscription";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,7 +22,8 @@ const emptyForm = { name: "", pet_type: "dog", breed: "", age_years: "", age_mon
 
 const Pets = () => {
   const { data: pets = [], isLoading } = usePets();
-  const { isPremium } = useSubscription();
+  const { isPremium, isLoading: subLoading } = useSubscription();
+  const navigate = useNavigate();
   const createPet = useCreatePet();
   const updatePet = useUpdatePet();
   const deletePet = useDeletePet();
@@ -29,11 +31,11 @@ const Pets = () => {
   const [editingPet, setEditingPet] = useState<Pet | null>(null);
   const [form, setForm] = useState(emptyForm);
 
-  const canAddPet = isPremium || pets.length < FREE_PET_LIMIT;
+  const canAddPet = subLoading || isPremium || pets.length < FREE_PET_LIMIT;
 
   const openCreate = () => {
     if (!canAddPet) {
-      toast.error(`Free plan allows up to ${FREE_PET_LIMIT} pets. Upgrade to Premium for unlimited pets!`);
+      navigate("/upgrade");
       return;
     }
     setEditingPet(null);

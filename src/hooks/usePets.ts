@@ -40,10 +40,10 @@ export function useCreatePet() {
   const { user } = useAuth();
 
   return useMutation({
-    mutationFn: async (pet: Omit<Pet, "id" | "user_id" | "created_at" | "updated_at">) => {
+    mutationFn: async (pet: { name: string; pet_type: string; breed: string | null; age_years: number | null; age_months: number | null; weight_kg: number | null; photo_url: string | null; notes: string | null }) => {
       const { data, error } = await supabase
         .from("pets")
-        .insert({ ...pet, user_id: user!.id })
+        .insert({ ...pet, pet_type: pet.pet_type as any, user_id: user!.id })
         .select()
         .single();
       if (error) throw error;

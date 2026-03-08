@@ -34,6 +34,8 @@ const SettingsPage = () => {
         </CardContent>
       </Card>
 
+      <NotificationSetup />
+
       <Card>
         <CardHeader>
           <CardTitle className="font-display flex items-center gap-2 text-destructive">

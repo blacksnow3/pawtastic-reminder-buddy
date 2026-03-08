@@ -4,6 +4,7 @@ import { useNotificationReminder } from "@/hooks/useNotificationReminder";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { PremiumBadge } from "@/components/PremiumBadge";
 import {
   LayoutDashboard,
   PawPrint,
@@ -14,6 +15,7 @@ import {
   LogOut,
   Menu,
   X,
+  Crown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 

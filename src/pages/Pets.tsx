@@ -22,7 +22,8 @@ const emptyForm = { name: "", pet_type: "dog", breed: "", age_years: "", age_mon
 
 const Pets = () => {
   const { data: pets = [], isLoading } = usePets();
-  const { isPremium } = useSubscription();
+  const { isPremium, isLoading: subLoading } = useSubscription();
+  const navigate = useNavigate();
   const createPet = useCreatePet();
   const updatePet = useUpdatePet();
   const deletePet = useDeletePet();

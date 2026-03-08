@@ -35,7 +35,7 @@ const Pets = () => {
 
   const openCreate = () => {
     if (!canAddPet) {
-      toast.error(`Free plan allows up to ${FREE_PET_LIMIT} pets. Upgrade to Premium for unlimited pets!`);
+      navigate("/upgrade");
       return;
     }
     setEditingPet(null);

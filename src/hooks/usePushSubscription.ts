@@ -26,7 +26,6 @@ export function usePushSubscription() {
     if (!isSupported || !user) return false;
 
     try {
-      // Get VAPID public key from edge function
       const { data: vapidData } = await supabase.functions.invoke("get-vapid-key");
       if (!vapidData?.publicKey) {
         console.error("Could not get VAPID public key");
@@ -40,16 +39,29 @@ export function usePushSubscription() {
         applicationServerKey: urlBase64ToUint8Array(vapidData.publicKey),
       });
 
-      // Store subscription in database
       const subJson = subscription.toJSON();
-      const { error } = await supabase.from("push_subscriptions").upsert({
-        user_id: user.id,
-        endpoint: subJson.endpoint!,
-        p256dh: subJson.keys!.p256dh,
-        auth: subJson.keys!.auth,
-      }, { onConflict: "endpoint" });
 
-      if (error) throw error;
+      // Use raw fetch to avoid TypeScript issues with new table
+      const res = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/push_subscriptions`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+            Authorization: `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
+            Prefer: "resolution=merge-duplicates",
+          },
+          body: JSON.stringify({
+            user_id: user.id,
+            endpoint: subJson.endpoint,
+            p256dh: subJson.keys!.p256dh,
+            auth: subJson.keys!.auth,
+          }),
+        }
+      );
+
+      if (!res.ok) throw new Error("Failed to store subscription");
       setIsSubscribed(true);
       return true;
     } catch (e) {
@@ -66,7 +78,17 @@ export function usePushSubscription() {
     if (subscription) {
       const endpoint = subscription.endpoint;
       await subscription.unsubscribe();
-      await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
+
+      await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/push_subscriptions?endpoint=eq.${encodeURIComponent(endpoint)}`,
+        {
+          method: "DELETE",
+          headers: {
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+            Authorization: `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
+          },
+        }
+      );
       setIsSubscribed(false);
     }
   };

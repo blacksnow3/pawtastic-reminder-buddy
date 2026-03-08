@@ -25,6 +25,7 @@ const navItems = [
   { path: "/medications", label: "Medications", icon: Pill },
   { path: "/calendar", label: "Calendar", icon: CalendarDays },
   { path: "/health-records", label: "Health Records", icon: FileHeart },
+  { path: "/upgrade", label: "Upgrade", icon: Crown },
   { path: "/settings", label: "Settings", icon: Settings },
 ];
 

@@ -9,7 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { FileHeart, Plus, Trash2 } from "lucide-react";
+import { FileUpload } from "@/components/FileUpload";
+import { FileHeart, Plus, Trash2, ExternalLink } from "lucide-react";
 import { motion } from "framer-motion";
 
 const recordTypes = [
@@ -32,6 +33,7 @@ const HealthRecords = () => {
     title: "",
     description: "",
     record_date: new Date().toISOString().split("T")[0],
+    document_url: "",
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -43,12 +45,12 @@ const HealthRecords = () => {
         title: form.title,
         description: form.description || null,
         record_date: form.record_date,
-        document_url: null,
+        document_url: form.document_url || null,
       },
       {
         onSuccess: () => {
           setOpen(false);
-          setForm({ pet_id: "", record_type: "vet_visit", title: "", description: "", record_date: new Date().toISOString().split("T")[0] });
+          setForm({ pet_id: "", record_type: "vet_visit", title: "", description: "", record_date: new Date().toISOString().split("T")[0], document_url: "" });
         },
       }
     );
@@ -65,7 +67,7 @@ const HealthRecords = () => {
           <DialogTrigger asChild>
             <Button disabled={pets.length === 0}><Plus className="mr-2 h-4 w-4" /> Add Record</Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle className="font-display">Add Health Record</DialogTitle></DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
@@ -104,6 +106,20 @@ const HealthRecords = () => {
                 <Label>Description</Label>
                 <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
               </div>
+              <div className="space-y-2">
+                <Label>Document / Image</Label>
+                <FileUpload
+                  bucket="health-documents"
+                  accept="image/*,.pdf,.doc,.docx"
+                  label="Upload Document"
+                  currentUrl={form.document_url && form.document_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? form.document_url : null}
+                  onUpload={(url) => setForm({ ...form, document_url: url })}
+                  onRemove={() => setForm({ ...form, document_url: "" })}
+                />
+                {form.document_url && !form.document_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) && (
+                  <p className="text-xs text-muted-foreground">Document attached ✓</p>
+                )}
+              </div>
               <Button type="submit" className="w-full" disabled={createRecord.isPending || !form.pet_id}>
                 {createRecord.isPending ? "Adding..." : "Add Record"}
               </Button>
@@ -132,7 +148,7 @@ const HealthRecords = () => {
               <Card key={rec.id} className="group">
                 <CardContent className="flex items-center justify-between p-4">
                   <div className="flex items-center gap-4">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 shrink-0">
                       <FileHeart className="h-5 w-5 text-primary" />
                     </div>
                     <div>
@@ -144,6 +160,13 @@ const HealthRecords = () => {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
+                    {rec.document_url && (
+                      <a href={rec.document_url} target="_blank" rel="noopener noreferrer">
+                        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-primary">
+                          <ExternalLink className="h-4 w-4" />
+                        </Button>
+                      </a>
+                    )}
                     <Badge variant="outline" className="capitalize">{rec.record_type.replace(/_/g, " ")}</Badge>
                     <Button
                       variant="ghost"

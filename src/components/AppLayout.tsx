@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useNotificationReminder } from "@/hooks/useNotificationReminder";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   LayoutDashboard,
   PawPrint,
@@ -31,7 +32,6 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Register service worker and enable notification checking
   useNotificationReminder();
 
   useEffect(() => {
@@ -54,6 +54,9 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
             <PawPrint className="h-5 w-5 text-primary-foreground" />
           </div>
           <span className="font-display text-lg font-bold text-sidebar-foreground">PetCare</span>
+          <div className="ml-auto">
+            <ThemeToggle />
+          </div>
         </div>
         <nav className="flex-1 space-y-1 px-3 py-4">
           {navItems.map((item) => (
@@ -91,6 +94,9 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
               <PawPrint className="h-4 w-4 text-primary-foreground" />
             </div>
             <span className="font-display text-lg font-bold">PetCare</span>
+          </div>
+          <div className="ml-auto">
+            <ThemeToggle />
           </div>
         </header>
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { usePets, useCreatePet, useDeletePet, useUpdatePet, Pet } from "@/hooks/usePets";
 import { useSubscription, FREE_PET_LIMIT } from "@/hooks/useSubscription";
 import { Card, CardContent } from "@/components/ui/card";

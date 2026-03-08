@@ -51,10 +51,10 @@ export function useCreateMedication() {
   const { user } = useAuth();
 
   return useMutation({
-    mutationFn: async (med: Omit<Medication, "id" | "user_id" | "created_at" | "updated_at">) => {
+    mutationFn: async (med: { pet_id: string; name: string; dosage: string | null; frequency: string; start_date: string; end_date: string | null; instructions: string | null; photo_url: string | null; is_active: boolean }) => {
       const { data, error } = await supabase
         .from("medications")
-        .insert({ ...med, user_id: user!.id })
+        .insert({ ...med, frequency: med.frequency as any, user_id: user!.id })
         .select()
         .single();
       if (error) throw error;

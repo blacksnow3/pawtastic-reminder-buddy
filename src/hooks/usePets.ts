@@ -62,9 +62,12 @@ export function useUpdatePet() {
 
   return useMutation({
     mutationFn: async ({ id, ...updates }: Partial<Pet> & { id: string }) => {
+      const { pet_type, ...rest } = updates as any;
+      const payload: any = { ...rest, updated_at: new Date().toISOString() };
+      if (pet_type) payload.pet_type = pet_type;
       const { data, error } = await supabase
         .from("pets")
-        .update({ ...updates, updated_at: new Date().toISOString() })
+        .update(payload)
         .eq("id", id)
         .select()
         .single();

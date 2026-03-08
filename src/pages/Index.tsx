@@ -53,6 +53,7 @@ const Dashboard = () => {
       <div>
         <h1 className="font-display text-2xl font-bold md:text-3xl">Dashboard</h1>
         <p className="text-muted-foreground mt-1">Overview of your pet care schedule</p>
+        <p className="hidden">Impact-Site-Verification: 4829d2ba-fd5f-41e3-9111-8e7a586bc78c</p>
       </div>
 
       {/* Stats */}

@@ -23,7 +23,7 @@ const UpgradePage = () => {
     toast.error("Please use the PayPal button to upgrade.");
   };
 
-  if (isLoading || loadingProducts) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20">
         <PawPrint className="h-8 w-8 animate-pulse text-primary" />

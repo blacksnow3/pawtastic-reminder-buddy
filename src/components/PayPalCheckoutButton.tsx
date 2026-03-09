@@ -4,11 +4,6 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
-declare global {
-  interface Window {
-    paypal?: any;
-  }
-}
 
 type PayPalCheckoutButtonProps = {
   amount?: string; // display-only; server enforces the real price

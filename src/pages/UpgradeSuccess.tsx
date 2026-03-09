@@ -13,19 +13,41 @@ const UpgradeSuccess = () => {
   const qc = useQueryClient();
 
   useEffect(() => {
-    if (!checkoutId) {
-      setStatus("failed");
-      return;
-    }
-
     const verify = async () => {
       try {
-        const { data, error } = await supabase.functions.invoke("polar-verify-checkout", {
-          body: { checkoutId },
-        });
+        // Polar legacy flow (if someone comes back with checkout_id)
+        if (checkoutId) {
+          const { data, error } = await supabase.functions.invoke("polar-verify-checkout", {
+            body: { checkoutId },
+          });
 
-        if (error) throw error;
-        if (data?.status === "succeeded") {
+          if (error) throw error;
+          if (data?.status === "succeeded") {
+            setStatus("succeeded");
+            qc.invalidateQueries({ queryKey: ["subscription"] });
+            return;
+          }
+
+          setStatus("failed");
+          return;
+        }
+
+        // PayPal flow: subscription is activated during capture, so just confirm from DB.
+        const { data: userData } = await supabase.auth.getUser();
+        if (!userData?.user) {
+          setStatus("failed");
+          return;
+        }
+
+        const { data: sub, error: subError } = await supabase
+          .from("user_subscriptions")
+          .select("plan,status")
+          .eq("user_id", userData.user.id)
+          .maybeSingle();
+
+        if (subError) throw subError;
+
+        if (sub?.plan === "premium" && sub?.status === "active") {
           setStatus("succeeded");
           qc.invalidateQueries({ queryKey: ["subscription"] });
         } else {

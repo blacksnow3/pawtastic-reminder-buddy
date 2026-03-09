@@ -39,17 +39,11 @@ const fetchToken = async (baseUrl: string, clientId: string, secret: string) => 
 };
 
 export const getPayPalAccessToken = async (clientId: string, secret: string): Promise<TokenResult> => {
-  const sandbox = "https://api-m.sandbox.paypal.com";
   const live = "https://api-m.paypal.com";
-
-  // Try sandbox first (most dev apps use sandbox), then live.
-  const sandboxRes = await fetchToken(sandbox, clientId, secret);
-  if (sandboxRes.ok) return { baseUrl: sandbox, accessToken: sandboxRes.accessToken };
 
   const liveRes = await fetchToken(live, clientId, secret);
   if (liveRes.ok) return { baseUrl: live, accessToken: liveRes.accessToken };
 
-  console.error("PayPal token error (sandbox):", sandboxRes.status, sandboxRes.text);
   console.error("PayPal token error (live):", liveRes.status, liveRes.text);
-  throw new Error("PayPal credentials are invalid for both sandbox and live environments");
+  throw new Error("PayPal live credentials are invalid");
 };

@@ -55,8 +55,6 @@ const PayPalCheckoutButton = ({
           currency,
           intent: "capture",
           components: "buttons",
-          // Optional: reduce UI noise
-          "disable-funding": "paylater,credit",
         });
 
         if (!cancelled) setSdkReady(true);

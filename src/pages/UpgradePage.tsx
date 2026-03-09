@@ -112,13 +112,13 @@ const UpgradePage = () => {
                 <Crown className="mr-2 h-4 w-4" /> You're Premium
               </Button>
             ) : (
-              <Button className="mt-6 w-full" onClick={handleUpgrade} disabled={checkoutLoading}>
-                {checkoutLoading ? "Redirecting..." : (
-                  <>
-                    <Sparkles className="mr-2 h-4 w-4" /> Upgrade to Premium
-                  </>
-                )}
-              </Button>
+              <div className="mt-6">
+                <PayPalCheckoutButton
+                  onSuccess={() => {
+                    window.location.href = "/upgrade/success?source=paypal";
+                  }}
+                />
+              </div>
             )}
           </CardContent>
         </Card>

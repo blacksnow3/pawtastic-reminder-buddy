@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Check, Crown, PawPrint, Sparkles, Bell, Brain } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
+import PayPalCheckoutButton from "@/components/PayPalCheckoutButton";
 
 const UpgradePage = () => {
   const { isPremium, isLoading } = useSubscription();
@@ -15,55 +16,14 @@ const UpgradePage = () => {
   const [loadingProducts, setLoadingProducts] = useState(true);
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const { data, error } = await supabase.functions.invoke("polar-products");
-        if (error) throw error;
-        if (data?.items) {
-          setProducts(data.items);
-        }
-      } catch (e) {
-        console.error("Failed to fetch products:", e);
-        toast.error("Failed to load products");
-      } finally {
-        setLoadingProducts(false);
-      }
-    };
-
-    fetchProducts();
+    // Payments are handled via PayPal now.
   }, []);
 
   const handleUpgrade = async () => {
-    if (!products.length) {
-      toast.error("No products available");
-      return;
-    }
-
-    // Use the first product (you can modify this logic as needed)
-    const premiumProduct = products[0];
-    
-    setCheckoutLoading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("polar-checkout", {
-        body: {
-          productId: premiumProduct.id,
-          successUrl: `${window.location.origin}/upgrade/success?checkout_id={CHECKOUT_ID}`,
-        },
-      });
-
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      if (data?.url) {
-        window.location.href = data.url;
-      }
-    } catch (e: any) {
-      toast.error(e.message || "Failed to start checkout");
-    } finally {
-      setCheckoutLoading(false);
-    }
+    toast.error("Please use the PayPal button to upgrade.");
   };
 
-  if (isLoading || loadingProducts) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20">
         <PawPrint className="h-8 w-8 animate-pulse text-primary" />
@@ -152,13 +112,13 @@ const UpgradePage = () => {
                 <Crown className="mr-2 h-4 w-4" /> You're Premium
               </Button>
             ) : (
-              <Button className="mt-6 w-full" onClick={handleUpgrade} disabled={checkoutLoading}>
-                {checkoutLoading ? "Redirecting..." : (
-                  <>
-                    <Sparkles className="mr-2 h-4 w-4" /> Upgrade to Premium
-                  </>
-                )}
-              </Button>
+              <div className="mt-6">
+                <PayPalCheckoutButton
+                  onSuccess={() => {
+                    window.location.href = "/upgrade/success?source=paypal";
+                  }}
+                />
+              </div>
             )}
           </CardContent>
         </Card>

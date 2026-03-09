@@ -16,52 +16,11 @@ const UpgradePage = () => {
   const [loadingProducts, setLoadingProducts] = useState(true);
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const { data, error } = await supabase.functions.invoke("polar-products");
-        if (error) throw error;
-        if (data?.items) {
-          setProducts(data.items);
-        }
-      } catch (e) {
-        console.error("Failed to fetch products:", e);
-        toast.error("Failed to load products");
-      } finally {
-        setLoadingProducts(false);
-      }
-    };
-
-    fetchProducts();
+    // Payments are handled via PayPal now.
   }, []);
 
   const handleUpgrade = async () => {
-    if (!products.length) {
-      toast.error("No products available");
-      return;
-    }
-
-    // Use the first product (you can modify this logic as needed)
-    const premiumProduct = products[0];
-    
-    setCheckoutLoading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("polar-checkout", {
-        body: {
-          productId: premiumProduct.id,
-          successUrl: `${window.location.origin}/upgrade/success?checkout_id={CHECKOUT_ID}`,
-        },
-      });
-
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      if (data?.url) {
-        window.location.href = data.url;
-      }
-    } catch (e: any) {
-      toast.error(e.message || "Failed to start checkout");
-    } finally {
-      setCheckoutLoading(false);
-    }
+    toast.error("Please use the PayPal button to upgrade.");
   };
 
   if (isLoading || loadingProducts) {

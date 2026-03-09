@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSubscription } from "@/hooks/useSubscription";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,10 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { Check, Crown, PawPrint, Sparkles, Bell, Brain } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-
-// You'll need to replace this with your actual Polar product ID
-// Create a product at polar.sh and paste the ID here
-const POLAR_PRODUCT_ID = "YOUR_POLAR_PRODUCT_ID";
 
 const UpgradePage = () => {
   const { isPremium, isLoading } = useSubscription();

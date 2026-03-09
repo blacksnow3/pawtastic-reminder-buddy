@@ -24,9 +24,9 @@ export function useSubscription() {
         .from("user_subscriptions")
         .select("*")
         .eq("user_id", user!.id)
-        .single();
+        .maybeSingle();
       if (error) throw error;
-      return data as UserSubscription;
+      return data as UserSubscription | null;
     },
     enabled: !!user,
   });

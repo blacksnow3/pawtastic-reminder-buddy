@@ -11,13 +11,42 @@ import { toast } from "sonner";
 const UpgradePage = () => {
   const { isPremium, isLoading } = useSubscription();
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [products, setProducts] = useState<any[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke("polar-products");
+        if (error) throw error;
+        if (data?.items) {
+          setProducts(data.items);
+        }
+      } catch (e) {
+        console.error("Failed to fetch products:", e);
+        toast.error("Failed to load products");
+      } finally {
+        setLoadingProducts(false);
+      }
+    };
+
+    fetchProducts();
+  }, []);
 
   const handleUpgrade = async () => {
+    if (!products.length) {
+      toast.error("No products available");
+      return;
+    }
+
+    // Use the first product (you can modify this logic as needed)
+    const premiumProduct = products[0];
+    
     setCheckoutLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("polar-checkout", {
         body: {
-          productId: POLAR_PRODUCT_ID,
+          productId: premiumProduct.id,
           successUrl: `${window.location.origin}/upgrade/success?checkout_id={CHECKOUT_ID}`,
         },
       });

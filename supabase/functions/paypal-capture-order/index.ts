@@ -18,11 +18,10 @@ serve(async (req) => {
       { global: { headers: { Authorization: authHeader } } },
     );
 
-    const token = authHeader.replace("Bearer ", "");
-    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
-    if (claimsError || !claimsData?.claims) return json({ error: "Unauthorized" }, { status: 401 });
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) return json({ error: "Unauthorized" }, { status: 401 });
 
-    const userId = claimsData.claims.sub;
+    const userId = user.id;
 
     const { orderId } = await req.json();
     if (!orderId || typeof orderId !== "string") return json({ error: "Missing orderId" }, { status: 400 });
@@ -50,16 +49,20 @@ serve(async (req) => {
     const capture = JSON.parse(captureText);
 
     const pu = capture?.purchase_units?.[0];
-    const amount = pu?.amount;
-    const customId = pu?.custom_id;
+    const capturedAmount = pu?.payments?.captures?.[0]?.amount;
+    const customId = pu?.payments?.captures?.[0]?.custom_id || pu?.custom_id;
 
     if (customId && customId !== userId) {
       return json({ error: "Order does not belong to current user" }, { status: 403 });
     }
 
-    if (amount?.currency_code !== PREMIUM_CURRENCY || amount?.value !== PREMIUM_PRICE) {
-      console.error("PayPal amount mismatch:", amount);
-      return json({ error: "Amount mismatch" }, { status: 400 });
+    if (capturedAmount?.currency_code !== PREMIUM_CURRENCY || capturedAmount?.value !== PREMIUM_PRICE) {
+      // Fallback: check purchase_units level amount
+      const puAmount = pu?.amount;
+      if (puAmount?.currency_code !== PREMIUM_CURRENCY || puAmount?.value !== PREMIUM_PRICE) {
+        console.error("PayPal amount mismatch:", capturedAmount, puAmount);
+        return json({ error: "Amount mismatch" }, { status: 400 });
+      }
     }
 
     if (capture?.status === "COMPLETED") {

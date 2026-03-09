@@ -63,7 +63,7 @@ const UpgradePage = () => {
     }
   };
 
-  if (isLoading) {
+  if (isLoading || loadingProducts) {
     return (
       <div className="flex items-center justify-center py-20">
         <PawPrint className="h-8 w-8 animate-pulse text-primary" />

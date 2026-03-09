@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Check, Crown, PawPrint, Sparkles, Bell, Brain } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
+import PayPalCheckoutButton from "@/components/PayPalCheckoutButton";
 
 const UpgradePage = () => {
   const { isPremium, isLoading } = useSubscription();

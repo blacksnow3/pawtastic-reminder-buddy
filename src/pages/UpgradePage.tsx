@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSubscription } from "@/hooks/useSubscription";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,20 +8,45 @@ import { Check, Crown, PawPrint, Sparkles, Bell, Brain } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 
-// You'll need to replace this with your actual Polar product ID
-// Create a product at polar.sh and paste the ID here
-const POLAR_PRODUCT_ID = "YOUR_POLAR_PRODUCT_ID";
-
 const UpgradePage = () => {
   const { isPremium, isLoading } = useSubscription();
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [products, setProducts] = useState<any[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke("polar-products");
+        if (error) throw error;
+        if (data?.items) {
+          setProducts(data.items);
+        }
+      } catch (e) {
+        console.error("Failed to fetch products:", e);
+        toast.error("Failed to load products");
+      } finally {
+        setLoadingProducts(false);
+      }
+    };
+
+    fetchProducts();
+  }, []);
 
   const handleUpgrade = async () => {
+    if (!products.length) {
+      toast.error("No products available");
+      return;
+    }
+
+    // Use the first product (you can modify this logic as needed)
+    const premiumProduct = products[0];
+    
     setCheckoutLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("polar-checkout", {
         body: {
-          productId: POLAR_PRODUCT_ID,
+          productId: premiumProduct.id,
           successUrl: `${window.location.origin}/upgrade/success?checkout_id={CHECKOUT_ID}`,
         },
       });
@@ -38,7 +63,7 @@ const UpgradePage = () => {
     }
   };
 
-  if (isLoading) {
+  if (isLoading || loadingProducts) {
     return (
       <div className="flex items-center justify-center py-20">
         <PawPrint className="h-8 w-8 animate-pulse text-primary" />

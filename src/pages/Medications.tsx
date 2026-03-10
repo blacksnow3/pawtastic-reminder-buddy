@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMedications, useCreateMedication, useDeleteMedication } from "@/hooks/useMedications";
+import { useMedications, useCreateMedication, useDeleteMedication, useMedicationLogs, useUpdateMedicationLog } from "@/hooks/useMedications";
 import { usePets } from "@/hooks/usePets";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,9 +9,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FileUpload } from "@/components/FileUpload";
-import { Pill, Plus, Trash2 } from "lucide-react";
+import { Pill, Plus, Trash2, Check } from "lucide-react";
 import { motion } from "framer-motion";
+import { isToday, parseISO } from "date-fns";
 
 const frequencies = [
   { value: "once_daily", label: "Once Daily" },
@@ -26,8 +28,10 @@ const frequencies = [
 const Medications = () => {
   const { data: medications = [], isLoading } = useMedications();
   const { data: pets = [] } = usePets();
+  const { data: logs = [] } = useMedicationLogs();
   const createMed = useCreateMedication();
   const deleteMed = useDeleteMedication();
+  const updateLog = useUpdateMedicationLog();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
     pet_id: "",
@@ -62,6 +66,21 @@ const Medications = () => {
         },
       }
     );
+  };
+
+  // Get today's logs grouped by medication
+  const getTodayLogs = (medId: string) => {
+    return logs.filter(
+      (l) => l.medication_id === medId && isToday(parseISO(l.scheduled_at))
+    );
+  };
+
+  const handleToggleDose = (logId: string, currentStatus: string) => {
+    if (currentStatus === "taken") {
+      updateLog.mutate({ id: logId, status: "pending" });
+    } else {
+      updateLog.mutate({ id: logId, status: "taken", taken_at: new Date().toISOString() });
+    }
   };
 
   return (
@@ -155,35 +174,76 @@ const Medications = () => {
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
           {medications.map((med) => {
             const pet = pets.find((p) => p.id === med.pet_id);
+            const todayLogs = getTodayLogs(med.id);
+            const allTodayGiven = todayLogs.length > 0 && todayLogs.every((l) => l.status === "taken");
+            const someGiven = todayLogs.some((l) => l.status === "taken");
+
             return (
               <Card key={med.id} className="group">
-                <CardContent className="flex items-center justify-between p-4">
-                  <div className="flex items-center gap-4">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 shrink-0">
-                      {med.photo_url ? (
-                        <img src={med.photo_url} alt={med.name} className="h-10 w-10 rounded-xl object-cover" />
-                      ) : (
-                        <Pill className="h-5 w-5 text-accent" />
-                      )}
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 shrink-0">
+                        {med.photo_url ? (
+                          <img src={med.photo_url} alt={med.name} className="h-10 w-10 rounded-xl object-cover" />
+                        ) : (
+                          <Pill className="h-5 w-5 text-accent" />
+                        )}
+                      </div>
+                      <div>
+                        <p className="font-medium">{med.name}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {pet?.name || "Unknown pet"} • {med.dosage || "No dosage"} • {med.frequency.replace(/_/g, " ")}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-medium">{med.name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {pet?.name || "Unknown pet"} • {med.dosage || "No dosage"} • {med.frequency.replace(/_/g, " ")}
-                      </p>
+                    <div className="flex items-center gap-2">
+                      <Badge variant={med.is_active ? "default" : "secondary"}>{med.is_active ? "Active" : "Inactive"}</Badge>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+                        onClick={() => deleteMed.mutate(med.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant={med.is_active ? "default" : "secondary"}>{med.is_active ? "Active" : "Inactive"}</Badge>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
-                      onClick={() => deleteMed.mutate(med.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
+
+                  {/* Today's dose checkboxes */}
+                  {todayLogs.length > 0 && (
+                    <div className="mt-3 pt-3 border-t space-y-2">
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Today's Doses</p>
+                      <div className="flex flex-wrap gap-3">
+                        {todayLogs.map((log, idx) => {
+                          const time = new Date(log.scheduled_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                          const isGiven = log.status === "taken";
+                          return (
+                            <button
+                              key={log.id}
+                              onClick={() => handleToggleDose(log.id, log.status)}
+                              disabled={updateLog.isPending}
+                              className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors ${
+                                isGiven
+                                  ? "border-primary/30 bg-primary/10 text-primary"
+                                  : "border-border hover:border-primary/30 hover:bg-primary/5"
+                              }`}
+                            >
+                              <div className={`flex h-4 w-4 items-center justify-center rounded-sm border ${
+                                isGiven ? "border-primary bg-primary" : "border-muted-foreground"
+                              }`}>
+                                {isGiven && <Check className="h-3 w-3 text-primary-foreground" />}
+                              </div>
+                              <span>{time}</span>
+                              <span className="text-xs text-muted-foreground">
+                                {isGiven ? "Given" : "Pending"}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             );

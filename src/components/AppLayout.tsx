@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useNotificationReminder } from "@/hooks/useNotificationReminder";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { PremiumBadge } from "@/components/PremiumBadge";
@@ -43,6 +44,36 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(console.error);
     }
+  }, []);
+
+  // Auto-prompt for notification permission on first visit
+  useEffect(() => {
+    const prompted = localStorage.getItem("notification_prompted");
+    if (prompted) return;
+    if (!("Notification" in window)) return;
+    if (Notification.permission !== "default") return;
+
+    const timer = setTimeout(async () => {
+      localStorage.setItem("notification_prompted", "true");
+      const result = await Notification.requestPermission();
+      if (result === "granted" && "serviceWorker" in navigator) {
+        // Auto-subscribe to push after granting permission
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          const existing = await reg.pushManager.getSubscription();
+          if (!existing) {
+            const { data } = await supabase.functions.invoke("get-vapid-key");
+            if (data?.publicKey) {
+              const key = Uint8Array.from(atob(data.publicKey.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+              await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+            }
+          }
+        } catch (e) {
+          console.error("Auto push subscribe failed:", e);
+        }
+      }
+    }, 3000);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleSignOut = async () => {

@@ -15,6 +15,7 @@ import HealthRecords from "@/pages/HealthRecords";
 import SettingsPage from "@/pages/SettingsPage";
 import UpgradePage from "@/pages/UpgradePage";
 import UpgradeSuccess from "@/pages/UpgradeSuccess";
+import SubscriptionPage from "@/pages/SubscriptionPage";
 import NotFound from "@/pages/NotFound";
 import { PawPrint } from "lucide-react";
 

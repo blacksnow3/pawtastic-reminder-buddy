@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   Crown,
+  CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,7 @@ const navItems = [
   { path: "/calendar", label: "Calendar", icon: CalendarDays },
   { path: "/health-records", label: "Health Records", icon: FileHeart },
   { path: "/upgrade", label: "Upgrade", icon: Crown },
+  { path: "/subscription", label: "Subscription", icon: CreditCard },
   { path: "/settings", label: "Settings", icon: Settings },
 ];
 

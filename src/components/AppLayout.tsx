@@ -64,7 +64,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
           if (!existing) {
             const { data } = await supabase.functions.invoke("get-vapid-key");
             if (data?.publicKey) {
-              const key = urlBase64ToUint8Array(data.publicKey);
+              const key = Uint8Array.from(atob(data.publicKey.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
               await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
             }
           }

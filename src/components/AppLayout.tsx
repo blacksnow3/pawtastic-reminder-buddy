@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   Crown,
+  CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 

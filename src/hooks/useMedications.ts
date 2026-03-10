@@ -62,6 +62,7 @@ export function useCreateMedication() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["medications"] });
+      qc.invalidateQueries({ queryKey: ["medication_logs"] });
       toast.success("Medication added!");
     },
     onError: (e: any) => toast.error(e.message),

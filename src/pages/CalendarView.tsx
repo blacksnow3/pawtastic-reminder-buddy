@@ -1,23 +1,44 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { useMedications, useMedicationLogs } from "@/hooks/useMedications";
+import { Button } from "@/components/ui/button";
+import { useMedications, useMedicationLogs, useUpdateMedicationLog } from "@/hooks/useMedications";
 import { usePets } from "@/hooks/usePets";
-import { format, isSameDay, parseISO } from "date-fns";
-import { CalendarDays, Pill } from "lucide-react";
+import { format, isSameDay, parseISO, isBefore, startOfDay } from "date-fns";
+import { CalendarDays, Pill, Check, X } from "lucide-react";
 
 const CalendarView = () => {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const { data: medications = [] } = useMedications();
   const { data: logs = [] } = useMedicationLogs();
   const { data: pets = [] } = usePets();
+  const updateLog = useUpdateMedicationLog();
+
+  // Auto-miss: mark past pending logs as missed
+  useEffect(() => {
+    const today = startOfDay(new Date());
+    const overdueLogs = logs.filter(
+      (l) => l.status === "pending" && isBefore(parseISO(l.scheduled_at), today)
+    );
+    overdueLogs.forEach((log) => {
+      updateLog.mutate({ id: log.id, status: "missed" });
+    });
+  }, [logs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const selectedLogs = selectedDate
     ? logs.filter((l) => isSameDay(parseISO(l.scheduled_at), selectedDate))
     : [];
 
-  // Days that have logs
+  const handleMarkTaken = (logId: string) => {
+    updateLog.mutate({ id: logId, status: "taken", taken_at: new Date().toISOString() });
+  };
+
+  const handleMarkMissed = (logId: string) => {
+    updateLog.mutate({ id: logId, status: "missed" });
+  };
+
+  // Days that have logs for dot indicators
   const datesWithLogs = logs.reduce<Record<string, { taken: number; pending: number; missed: number }>>((acc, log) => {
     const key = format(parseISO(log.scheduled_at), "yyyy-MM-dd");
     if (!acc[key]) acc[key] = { taken: 0, pending: 0, missed: 0 };
@@ -31,7 +52,7 @@ const CalendarView = () => {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-bold md:text-3xl">Calendar</h1>
-        <p className="text-muted-foreground mt-1">View your medication schedule</p>
+        <p className="text-muted-foreground mt-1">View and manage your medication schedule</p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
@@ -64,19 +85,46 @@ const CalendarView = () => {
                 {selectedLogs.map((log) => {
                   const med = medications.find((m) => m.id === log.medication_id);
                   const pet = pets.find((p) => p.id === med?.pet_id);
+                  const isPending = log.status === "pending";
                   return (
                     <div key={log.id} className="flex items-center justify-between rounded-lg border p-3">
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <p className="font-medium">{med?.name || "Unknown"}</p>
                         <p className="text-sm text-muted-foreground">
                           {pet?.name} • {format(parseISO(log.scheduled_at), "h:mm a")}
+                          {med?.dosage && ` • ${med.dosage}`}
                         </p>
                       </div>
-                      <Badge
-                        variant={log.status === "taken" ? "default" : log.status === "missed" ? "destructive" : "secondary"}
-                      >
-                        {log.status === "taken" ? "Given" : log.status === "missed" ? "Missed" : "Pending"}
-                      </Badge>
+                      <div className="flex items-center gap-2 ml-2">
+                        {isPending ? (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-8 gap-1 text-primary border-primary/30 hover:bg-primary/10"
+                              onClick={() => handleMarkTaken(log.id)}
+                              disabled={updateLog.isPending}
+                            >
+                              <Check className="h-4 w-4" /> Given
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-8 gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
+                              onClick={() => handleMarkMissed(log.id)}
+                              disabled={updateLog.isPending}
+                            >
+                              <X className="h-4 w-4" /> Missed
+                            </Button>
+                          </>
+                        ) : (
+                          <Badge
+                            variant={log.status === "taken" ? "default" : "destructive"}
+                          >
+                            {log.status === "taken" ? "✓ Given" : "Missed"}
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                   );
                 })}

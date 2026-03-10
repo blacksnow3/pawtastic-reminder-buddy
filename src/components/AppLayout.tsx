@@ -45,6 +45,36 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
     }
   }, []);
 
+  // Auto-prompt for notification permission on first visit
+  useEffect(() => {
+    const prompted = localStorage.getItem("notification_prompted");
+    if (prompted) return;
+    if (!("Notification" in window)) return;
+    if (Notification.permission !== "default") return;
+
+    const timer = setTimeout(async () => {
+      localStorage.setItem("notification_prompted", "true");
+      const result = await Notification.requestPermission();
+      if (result === "granted" && "serviceWorker" in navigator) {
+        // Auto-subscribe to push after granting permission
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          const existing = await reg.pushManager.getSubscription();
+          if (!existing) {
+            const { data } = await supabase.functions.invoke("get-vapid-key");
+            if (data?.publicKey) {
+              const key = urlBase64ToUint8Array(data.publicKey);
+              await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+            }
+          }
+        } catch (e) {
+          console.error("Auto push subscribe failed:", e);
+        }
+      }
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, []);
+
   const handleSignOut = async () => {
     await signOut();
     navigate("/auth");

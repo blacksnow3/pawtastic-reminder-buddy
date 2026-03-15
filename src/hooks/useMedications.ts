@@ -91,7 +91,7 @@ export function useMedicationLogs(medicationId?: string) {
   return useQuery({
     queryKey: ["medication_logs", user?.id, medicationId],
     queryFn: async () => {
-      let q = supabase.from("medication_logs").select("*").order("scheduled_at", { ascending: false });
+      let q = supabase.from("medication_logs").select("*").order("scheduled_at", { ascending: true }).limit(5000);
       if (medicationId) q = q.eq("medication_id", medicationId);
       const { data, error } = await q;
       if (error) throw error;

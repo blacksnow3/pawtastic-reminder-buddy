@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
 serve(async (req) => {
@@ -12,7 +12,7 @@ serve(async (req) => {
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     const supabase = createClient(
@@ -23,9 +23,8 @@ serve(async (req) => {
 
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
-    const userId = user.id;
 
     // Check premium status
     const adminClient = createClient(
@@ -35,7 +34,7 @@ serve(async (req) => {
     const { data: sub } = await adminClient
       .from("user_subscriptions")
       .select("plan")
-      .eq("user_id", userId)
+      .eq("user_id", user.id)
       .single();
 
     if (!sub || sub.plan !== "premium") {
@@ -50,15 +49,49 @@ serve(async (req) => {
 
     const { petName, petType, breed, ageYears, medications, healthRecords, suggestionType } = await req.json();
 
-    let systemPrompt = "You are a knowledgeable veterinary assistant AI. Provide helpful, practical advice for pet owners. Always recommend consulting a real veterinarian for serious concerns. Be concise and actionable.";
+    const systemPrompt = `You are a board-certified veterinary advisor AI with deep knowledge of animal health, pharmacology, and preventive care. Your responses must be:
+
+1. **Evidence-based**: Reference real veterinary guidelines (AAHA, AVMA, WSAVA) and known medical facts
+2. **Specific to the animal**: Tailor advice to the exact breed, age, species, and current medications
+3. **Actionable**: Give concrete steps, dosage considerations, timing, and warning signs
+4. **Safety-first**: Always flag drug interactions, contraindications, and when to see a vet urgently
+
+Format your response with markdown: use **bold** for important points, bullet lists for recommendations, and headers for sections. Keep it concise but thorough (3-5 key points).`;
 
     let userPrompt = "";
+    const petInfo = `${breed ? breed + " " : ""}${petType}, approximately ${ageYears || "unknown"} years old`;
+
     if (suggestionType === "medication") {
-      userPrompt = `My pet "${petName}" is a ${breed || ""} ${petType}, ${ageYears || "unknown"} years old. Current medications: ${medications?.join(", ") || "none"}. Please suggest medication tips, potential interactions to watch for, and general wellness advice for this pet.`;
+      userPrompt = `Pet: "${petName}" — ${petInfo}
+Current medications: ${medications?.length ? medications.join(", ") : "none listed"}
+
+Please provide:
+- Specific medication management tips for this breed/species/age
+- Known drug interactions or side effects to monitor for the listed medications
+- Recommended supplements or preventive medications appropriate for this pet's profile
+- Signs that a medication may need adjustment
+- Proper storage and administration tips`;
     } else if (suggestionType === "vet_visit") {
-      userPrompt = `My pet "${petName}" is a ${breed || ""} ${petType}, ${ageYears || "unknown"} years old. Recent health records: ${healthRecords?.join(", ") || "none"}. Please suggest what to discuss at the next vet visit, recommended checkups, and preventive care tips.`;
+      userPrompt = `Pet: "${petName}" — ${petInfo}
+Recent health records: ${healthRecords?.length ? healthRecords.join(", ") : "none listed"}
+Current medications: ${medications?.length ? medications.join(", ") : "none listed"}
+
+Please provide:
+- Specific screenings and tests recommended for this breed/age (e.g., blood panels, dental, imaging)
+- Vaccination schedule updates based on current guidelines
+- Questions to ask the vet about current medications and health status
+- Breed-specific health risks to discuss
+- Preventive care milestones coming up`;
     } else {
-      userPrompt = `My pet "${petName}" is a ${breed || ""} ${petType}, ${ageYears || "unknown"} years old. Please provide general health and wellness suggestions for this pet.`;
+      userPrompt = `Pet: "${petName}" — ${petInfo}
+Current medications: ${medications?.length ? medications.join(", ") : "none listed"}
+
+Please provide:
+- Breed-specific health concerns and common conditions for this age
+- Nutrition and diet recommendations specific to this pet's profile
+- Exercise and mental stimulation guidelines
+- Dental care and grooming best practices
+- Seasonal health considerations and parasite prevention`;
     }
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -79,14 +112,12 @@ serve(async (req) => {
     if (!response.ok) {
       if (response.status === 429) {
         return new Response(JSON.stringify({ error: "Rate limit exceeded, please try again later." }), {
-          status: 429,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       if (response.status === 402) {
         return new Response(JSON.stringify({ error: "AI credits exhausted. Please add funds." }), {
-          status: 402,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       const text = await response.text();

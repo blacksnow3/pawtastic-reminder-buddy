@@ -40,11 +40,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
 
   useNotificationReminder();
 
-  useEffect(() => {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(console.error);
-    }
-  }, []);
+  // Service worker is now handled by vite-plugin-pwa
 
   // Auto-prompt for notification permission on first visit
   useEffect(() => {

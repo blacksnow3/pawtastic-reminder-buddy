@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Brain, Sparkles, Loader2, Crown, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
+import ReactMarkdown from "react-markdown";
 
 interface AiSuggestionsCardProps {
   petName: string;
@@ -62,7 +63,7 @@ export const AiSuggestionsCard = ({
     <Card>
       <CardHeader>
         <CardTitle className="font-display flex items-center gap-2 text-lg">
-          <Brain className="h-5 w-5 text-primary" /> AI Suggestions
+          <Brain className="h-5 w-5 text-primary" /> AI Health Advisor
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -74,7 +75,7 @@ export const AiSuggestionsCard = ({
               size="sm"
               onClick={() => { setSelectedType(type); clearSuggestion(); }}
             >
-              {type === "general" ? "General" : type === "medication" ? "Medications" : "Vet Visit"}
+              {type === "general" ? "General Health" : type === "medication" ? "Medication Review" : "Vet Visit Prep"}
             </Button>
           ))}
         </div>
@@ -82,18 +83,18 @@ export const AiSuggestionsCard = ({
         <Button onClick={handleGetSuggestion} disabled={isLoading} className="w-full">
           {isLoading ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating...
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analyzing...
             </>
           ) : (
             <>
-              <Sparkles className="mr-2 h-4 w-4" /> Get AI Suggestion
+              <Sparkles className="mr-2 h-4 w-4" /> Get AI Recommendation
             </>
           )}
         </Button>
 
         {suggestion && (
-          <div className="rounded-lg bg-muted p-4 text-sm leading-relaxed whitespace-pre-wrap">
-            {suggestion}
+          <div className="rounded-lg bg-muted p-4 text-sm leading-relaxed prose prose-sm dark:prose-invert max-w-none">
+            <ReactMarkdown>{suggestion}</ReactMarkdown>
           </div>
         )}
       </CardContent>

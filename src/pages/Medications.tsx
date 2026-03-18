@@ -9,11 +9,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import { FileUpload } from "@/components/FileUpload";
-import { Pill, Plus, Trash2, Check } from "lucide-react";
+import { Pill, Plus, Trash2, Check, Clock } from "lucide-react";
 import { motion } from "framer-motion";
-import { isToday, parseISO } from "date-fns";
+import { isToday, parseISO, format } from "date-fns";
 
 const frequencies = [
   { value: "once_daily", label: "Once Daily" },
@@ -68,7 +67,6 @@ const Medications = () => {
     );
   };
 
-  // Get today's logs grouped by medication
   const getTodayLogs = (medId: string) => {
     return logs.filter(
       (l) => l.medication_id === medId && isToday(parseISO(l.scheduled_at))
@@ -77,8 +75,9 @@ const Medications = () => {
 
   const handleToggleDose = (logId: string, currentStatus: string) => {
     if (currentStatus === "taken") {
-      updateLog.mutate({ id: logId, status: "pending" });
+      updateLog.mutate({ id: logId, status: "pending", taken_at: null });
     } else {
+      // Record exact current time when marking as given
       updateLog.mutate({ id: logId, status: "taken", taken_at: new Date().toISOString() });
     }
   };
@@ -175,8 +174,6 @@ const Medications = () => {
           {medications.map((med) => {
             const pet = pets.find((p) => p.id === med.pet_id);
             const todayLogs = getTodayLogs(med.id);
-            const allTodayGiven = todayLogs.length > 0 && todayLogs.every((l) => l.status === "taken");
-            const someGiven = todayLogs.some((l) => l.status === "taken");
 
             return (
               <Card key={med.id} className="group">
@@ -210,14 +207,17 @@ const Medications = () => {
                     </div>
                   </div>
 
-                  {/* Today's dose checkboxes */}
                   {todayLogs.length > 0 && (
                     <div className="mt-3 pt-3 border-t space-y-2">
                       <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Today's Doses</p>
                       <div className="flex flex-wrap gap-3">
-                        {todayLogs.map((log, idx) => {
-                          const time = new Date(log.scheduled_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        {todayLogs.map((log) => {
+                          const scheduledTime = format(parseISO(log.scheduled_at), "h:mm a");
                           const isGiven = log.status === "taken";
+                          const givenTime = isGiven && log.taken_at
+                            ? format(parseISO(log.taken_at), "h:mm a")
+                            : null;
+
                           return (
                             <button
                               key={log.id}
@@ -234,10 +234,14 @@ const Medications = () => {
                               }`}>
                                 {isGiven && <Check className="h-3 w-3 text-primary-foreground" />}
                               </div>
-                              <span>{time}</span>
-                              <span className="text-xs text-muted-foreground">
-                                {isGiven ? "Given" : "Pending"}
-                              </span>
+                              <span>{scheduledTime}</span>
+                              {isGiven && givenTime ? (
+                                <span className="text-xs text-muted-foreground flex items-center gap-0.5">
+                                  <Clock className="h-3 w-3" /> Given {givenTime}
+                                </span>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">Pending</span>
+                              )}
                             </button>
                           );
                         })}

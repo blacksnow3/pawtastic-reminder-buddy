@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useMedications, useMedicationLogs, useUpdateMedicationLog } from "@/hooks/useMedications";
 import { usePets } from "@/hooks/usePets";
 import { format, isSameDay, parseISO, isBefore, startOfDay } from "date-fns";
-import { CalendarDays, Pill, Check, X } from "lucide-react";
+import { CalendarDays, Pill, Check, X, Clock } from "lucide-react";
 import type { DayContentProps } from "react-day-picker";
 
 const CalendarView = () => {
@@ -17,7 +17,7 @@ const CalendarView = () => {
   const updateLog = useUpdateMedicationLog();
   const autoMissedRef = useRef<Set<string>>(new Set());
 
-  // Auto-miss: mark past pending logs as missed (only once per log)
+  // Auto-miss past pending logs
   useEffect(() => {
     const today = startOfDay(new Date());
     const overdueLogs = logs.filter(
@@ -41,7 +41,6 @@ const CalendarView = () => {
     updateLog.mutate({ id: logId, status: "missed" });
   };
 
-  // Days that have logs for dot indicators
   const datesWithLogs = logs.reduce<Record<string, { taken: number; pending: number; missed: number }>>((acc, log) => {
     const key = format(parseISO(log.scheduled_at), "yyyy-MM-dd");
     if (!acc[key]) acc[key] = { taken: 0, pending: 0, missed: 0 };
@@ -51,11 +50,9 @@ const CalendarView = () => {
     return acc;
   }, {});
 
-  // Custom day content with colored dots
   const renderDayContent = (props: DayContentProps) => {
     const dateKey = format(props.date, "yyyy-MM-dd");
     const info = datesWithLogs[dateKey];
-
     return (
       <div className="relative flex flex-col items-center">
         <span>{props.date.getDate()}</span>
@@ -77,7 +74,6 @@ const CalendarView = () => {
         <p className="text-muted-foreground mt-1">View and manage your medication schedule</p>
       </div>
 
-      {/* Legend */}
       <div className="flex gap-4 text-sm text-muted-foreground">
         <div className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-green-500" /> Given</div>
         <div className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-yellow-500" /> Pending</div>
@@ -116,14 +112,23 @@ const CalendarView = () => {
                   const med = medications.find((m) => m.id === log.medication_id);
                   const pet = pets.find((p) => p.id === med?.pet_id);
                   const isPending = log.status === "pending";
+                  const givenTime = log.status === "taken" && log.taken_at
+                    ? format(parseISO(log.taken_at), "h:mm a")
+                    : null;
+
                   return (
                     <div key={log.id} className="flex items-center justify-between rounded-lg border p-3">
                       <div className="min-w-0 flex-1">
                         <p className="font-medium">{med?.name || "Unknown"}</p>
                         <p className="text-sm text-muted-foreground">
-                          {pet?.name} • {format(parseISO(log.scheduled_at), "h:mm a")}
+                          {pet?.name} • Scheduled {format(parseISO(log.scheduled_at), "h:mm a")}
                           {med?.dosage && ` • ${med.dosage}`}
                         </p>
+                        {givenTime && (
+                          <p className="text-xs text-primary flex items-center gap-1 mt-0.5">
+                            <Clock className="h-3 w-3" /> Given at {givenTime}
+                          </p>
+                        )}
                       </div>
                       <div className="flex items-center gap-2 ml-2">
                         {isPending ? (
@@ -148,9 +153,7 @@ const CalendarView = () => {
                             </Button>
                           </>
                         ) : (
-                          <Badge
-                            variant={log.status === "taken" ? "default" : "destructive"}
-                          >
+                          <Badge variant={log.status === "taken" ? "default" : "destructive"}>
                             {log.status === "taken" ? "✓ Given" : "Missed"}
                           </Badge>
                         )}
